@@ -3,6 +3,7 @@ package auth
 import (
 	"errors"
 
+	"ocopion/internal/pkg/apperr"
 	"ocopion/internal/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -19,8 +20,8 @@ func respondError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, ErrUnauthorized):
 		response.Unauthorized(c, ErrUnauthorized.Error())
-	case errors.Is(err, ErrInvalidInput):
-		response.Fail(c, ErrInvalidInput.Error())
+	case errors.Is(err, apperr.ErrInvalidInput):
+		response.Fail(c, apperr.ErrInvalidInput.Error())
 	case errors.Is(err, ErrCredentials):
 		response.Fail(c, ErrCredentials.Error())
 	default:
@@ -31,7 +32,7 @@ func respondError(c *gin.Context, err error) {
 func (ctl *AuthController) Login(c *gin.Context) {
 	var input LoginRequest
 	if err := c.ShouldBindJSON(&input); err != nil {
-		respondError(c, ErrInvalidInput)
+		respondError(c, apperr.ErrInvalidInput)
 		return
 	}
 	tokens, err := ctl.service.Login(c.Request.Context(), input)
@@ -53,7 +54,7 @@ func (ctl *AuthController) Login(c *gin.Context) {
 func (ctl *AuthController) Refresh(c *gin.Context) {
 	var input RefreshRequest
 	if err := c.ShouldBindJSON(&input); err != nil {
-		respondError(c, ErrInvalidInput)
+		respondError(c, apperr.ErrInvalidInput)
 		return
 	}
 	tokens, err := ctl.service.Refresh(c.Request.Context(), input)

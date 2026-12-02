@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"ocopion/internal/middleware"
+	"ocopion/internal/pkg/apperr"
 	"ocopion/internal/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -19,7 +20,7 @@ func NewController(service *Service) *Controller { return &Controller{service: s
 func (ctl *Controller) Create(c *gin.Context) {
 	var input CreateRequest
 	if err := c.ShouldBindJSON(&input); err != nil {
-		respondError(c, ErrInvalidInput)
+		respondError(c, apperr.ErrInvalidInput)
 		return
 	}
 	userID := int64(c.GetUint64(middleware.ContextUserIDKey))
@@ -34,12 +35,12 @@ func (ctl *Controller) Create(c *gin.Context) {
 func (ctl *Controller) Update(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || id <= 0 {
-		respondError(c, ErrInvalidInput)
+		respondError(c, apperr.ErrInvalidInput)
 		return
 	}
 	input := UpdateRequest{ID: id}
 	if err := c.ShouldBindJSON(&input); err != nil {
-		respondError(c, ErrInvalidInput)
+		respondError(c, apperr.ErrInvalidInput)
 		return
 	}
 	userID := int64(c.GetUint64(middleware.ContextUserIDKey))
@@ -54,7 +55,7 @@ func (ctl *Controller) Update(c *gin.Context) {
 func (ctl *Controller) CheckName(c *gin.Context) {
 	var input CheckNameRequest
 	if err := c.ShouldBindQuery(&input); err != nil {
-		respondError(c, ErrInvalidInput)
+		respondError(c, apperr.ErrInvalidInput)
 		return
 	}
 	isRepeat, err := ctl.service.CheckName(c.Request.Context(), input)
@@ -68,7 +69,7 @@ func (ctl *Controller) CheckName(c *gin.Context) {
 func (ctl *Controller) Get(c *gin.Context) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
-		respondError(c, ErrInvalidInput)
+		respondError(c, apperr.ErrInvalidInput)
 		return
 	}
 	input := GetRequest{ID: id}
@@ -83,7 +84,7 @@ func (ctl *Controller) Get(c *gin.Context) {
 func (ctl *Controller) Delete(c *gin.Context) {
 	var input DeleteRequest
 	if err := c.ShouldBindJSON(&input); err != nil {
-		respondError(c, ErrInvalidInput)
+		respondError(c, apperr.ErrInvalidInput)
 		return
 	}
 	if err := ctl.service.Delete(c.Request.Context(), input.IDs); err != nil {
@@ -95,8 +96,8 @@ func (ctl *Controller) Delete(c *gin.Context) {
 
 func respondError(c *gin.Context, err error) {
 	switch {
-	case errors.Is(err, ErrInvalidInput):
-		response.Fail(c, ErrInvalidInput.Error())
+	case errors.Is(err, apperr.ErrInvalidInput):
+		response.Fail(c, apperr.ErrInvalidInput.Error())
 	case errors.Is(err, ErrNameExists):
 		response.Fail(c, ErrNameExists.Error())
 	case errors.Is(err, gorm.ErrRecordNotFound):
@@ -121,13 +122,13 @@ func (ctl *Controller) List(c *gin.Context) {
 	}
 	var input ListRequest
 	if err := binding.MapFormWithTag(&input, values, "form"); err != nil {
-		response.Fail(c, ErrInvalidInput.Error())
+		response.Fail(c, apperr.ErrInvalidInput.Error())
 		return
 	}
 	result, err := ctl.service.List(c.Request.Context(), input)
 	if err != nil {
-		if errors.Is(err, ErrInvalidInput) {
-			response.Fail(c, ErrInvalidInput.Error())
+		if errors.Is(err, apperr.ErrInvalidInput) {
+			response.Fail(c, apperr.ErrInvalidInput.Error())
 			return
 		}
 		response.Fail(c, "操作失败")

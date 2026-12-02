@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strconv"
 
+	"ocopion/internal/pkg/apperr"
 	"ocopion/internal/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -17,15 +18,15 @@ func NewController(service *Service) *Controller { return &Controller{service: s
 func positiveID(raw string) (int64, error) {
 	id, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || id <= 0 {
-		return 0, ErrInvalidInput
+		return 0, apperr.ErrInvalidInput
 	}
 	return id, nil
 }
 
 func respondError(c *gin.Context, err error) {
 	switch {
-	case errors.Is(err, ErrInvalidInput):
-		response.Fail(c, "参数不合法")
+	case errors.Is(err, apperr.ErrInvalidInput):
+		response.Fail(c, apperr.ErrInvalidInput.Error())
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		response.Fail(c, "文章不存在")
 	default:
@@ -36,7 +37,7 @@ func respondError(c *gin.Context, err error) {
 func (ctl *Controller) Create(c *gin.Context) {
 	var input CreateRequest
 	if err := c.ShouldBindJSON(&input); err != nil {
-		respondError(c, ErrInvalidInput)
+		respondError(c, apperr.ErrInvalidInput)
 		return
 	}
 	post, err := ctl.service.Create(c.Request.Context(), input.Title, input.Content)
@@ -55,7 +56,7 @@ func (ctl *Controller) Update(c *gin.Context) {
 	}
 	input := UpdateRequest{ID: id}
 	if err := c.ShouldBindJSON(&input); err != nil {
-		respondError(c, ErrInvalidInput)
+		respondError(c, apperr.ErrInvalidInput)
 		return
 	}
 	post, err := ctl.service.Update(c.Request.Context(), input.ID, input.Title, input.Content)
@@ -84,7 +85,7 @@ func (ctl *Controller) Get(c *gin.Context) {
 func (ctl *Controller) Delete(c *gin.Context) {
 	var input DeleteRequest
 	if err := c.ShouldBindJSON(&input); err != nil {
-		respondError(c, ErrInvalidInput)
+		respondError(c, apperr.ErrInvalidInput)
 		return
 	}
 	if err := ctl.service.Delete(c.Request.Context(), input.IDs); err != nil {

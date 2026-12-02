@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"ocopion/internal/config"
+	"ocopion/internal/pkg/apperr"
 	"ocopion/internal/pkg/pagination"
 	"ocopion/internal/pkg/password"
 
@@ -15,7 +16,6 @@ import (
 )
 
 var (
-	ErrInvalidInput = errors.New("参数不合法")
 	ErrEmailExists  = errors.New("邮箱已存在")
 	ErrUnauthorized = errors.New("未登录或登录过期")
 )
@@ -53,7 +53,7 @@ func (s *Service) Create(ctx context.Context, input CreateRequest) (*User, error
 	if !validEmail(input.Email) || !validPassword(input.Password) ||
 		!validString(input.Username, 128, true) || !validString(input.Nickname, 128, true) ||
 		!validString(input.Phone, 32, false) || !validString(input.AvatarURL, 512, false) || !validString(status, 32, true) {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	hash, err := password.Hash(input.Password)
 	if err != nil {
@@ -69,12 +69,12 @@ func (s *Service) Create(ctx context.Context, input CreateRequest) (*User, error
 
 func (s *Service) Update(ctx context.Context, id int64, input UpdateRequest) (*User, error) {
 	if id <= 0 {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	fields := make(map[string]interface{})
 	if input.Email != nil {
 		if !validEmail(*input.Email) {
-			return nil, ErrInvalidInput
+			return nil, apperr.ErrInvalidInput
 		}
 		fields["email"] = *input.Email
 	}
@@ -89,14 +89,14 @@ func (s *Service) Update(ctx context.Context, id int64, input UpdateRequest) (*U
 	} {
 		if field.value != nil {
 			if !validString(*field.value, field.limit, field.required) {
-				return nil, ErrInvalidInput
+				return nil, apperr.ErrInvalidInput
 			}
 			fields[field.name] = *field.value
 		}
 	}
 	if input.Password != nil {
 		if !validPassword(*input.Password) {
-			return nil, ErrInvalidInput
+			return nil, apperr.ErrInvalidInput
 		}
 		hash, err := password.Hash(*input.Password)
 		if err != nil {
@@ -105,24 +105,24 @@ func (s *Service) Update(ctx context.Context, id int64, input UpdateRequest) (*U
 		fields["password_hash"] = hash
 	}
 	if len(fields) == 0 {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	return s.repo.Update(ctx, id, fields)
 }
 
 func (s *Service) Get(ctx context.Context, id int64) (*User, error) {
 	if id <= 0 {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	return s.repo.Get(ctx, id)
 }
 func (s *Service) Delete(ctx context.Context, ids []int64) error {
 	if len(ids) == 0 {
-		return ErrInvalidInput
+		return apperr.ErrInvalidInput
 	}
 	for _, id := range ids {
 		if id <= 0 {
-			return ErrInvalidInput
+			return apperr.ErrInvalidInput
 		}
 	}
 	return s.repo.Delete(ctx, ids)

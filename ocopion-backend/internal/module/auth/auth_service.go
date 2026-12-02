@@ -9,6 +9,7 @@ import (
 
 	"ocopion/internal/config"
 	"ocopion/internal/module/user"
+	"ocopion/internal/pkg/apperr"
 	jwtpkg "ocopion/internal/pkg/jwt"
 	"ocopion/internal/pkg/password"
 
@@ -16,7 +17,6 @@ import (
 )
 
 var (
-	ErrInvalidInput = errors.New("参数不合法")
 	ErrCredentials  = errors.New("邮箱或密码错误")
 	ErrUnauthorized = errors.New("未登录或登录过期")
 )
@@ -44,7 +44,7 @@ func issueTokens(id int64) (*TokenResponse, error) {
 
 func (s *AuthService) Login(ctx context.Context, input LoginRequest) (*TokenResponse, error) {
 	if !validEmail(input.Email) || !validPassword(input.Password) {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	if mock := user.MockUser(); mock != nil {
 		if input.Email != mock.Email || input.Password != config.GetConfig().Auth.MockUser.Password {
@@ -67,7 +67,7 @@ func (s *AuthService) Login(ctx context.Context, input LoginRequest) (*TokenResp
 
 func (s *AuthService) Refresh(ctx context.Context, input RefreshRequest) (*TokenResponse, error) {
 	if strings.TrimSpace(input.RefreshToken) == "" {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	claims, err := jwtpkg.ParseToken(input.RefreshToken)
 	if err != nil || !claims.IsRefreshToken() {

@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
+	"ocopion/internal/pkg/apperr"
 	"ocopion/internal/pkg/response"
 	client "ocopion/internal/pkg/telegram"
 )
@@ -70,7 +71,7 @@ func TestControllerSend(t *testing.T) {
 			if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
 				t.Fatal(err)
 			}
-			wantCode, wantMessage, wantCalls := -1, ErrInvalidInput.Error(), 0
+			wantCode, wantMessage, wantCalls := -1, "参数不合法", 0
 			if tc.name == "success" {
 				wantCode, wantMessage, wantCalls = 200, "操作成功", 1
 			}
@@ -96,7 +97,7 @@ func TestControllerSend(t *testing.T) {
 func TestServiceRejectsBlank(t *testing.T) {
 	repo := &fakeRepository{}
 	for _, text := range []string{"", " \t\r\n", "　"} {
-		if err := NewService(repo).Send(context.Background(), SendRequest{Text: text}); !errors.Is(err, ErrInvalidInput) {
+		if err := NewService(repo).Send(context.Background(), SendRequest{Text: text}); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Fatal(err)
 		}
 	}

@@ -2,14 +2,12 @@ package post
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"unicode/utf8"
 
+	"ocopion/internal/pkg/apperr"
 	"ocopion/internal/pkg/pagination"
 )
-
-var ErrInvalidInput = errors.New("参数不合法")
 
 type Service struct{ repo Repository }
 
@@ -21,7 +19,7 @@ func validTitle(title string) bool {
 
 func (s *Service) Create(ctx context.Context, title, content string) (*Post, error) {
 	if !validTitle(title) || strings.TrimSpace(content) == "" {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	post := &Post{Title: title, Content: content}
 	if err := s.repo.Create(ctx, post); err != nil {
@@ -32,18 +30,18 @@ func (s *Service) Create(ctx context.Context, title, content string) (*Post, err
 
 func (s *Service) Update(ctx context.Context, id int64, title, content *string) (*Post, error) {
 	if id <= 0 || title == nil && content == nil {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	fields := make(map[string]interface{})
 	if title != nil {
 		if !validTitle(*title) {
-			return nil, ErrInvalidInput
+			return nil, apperr.ErrInvalidInput
 		}
 		fields["title"] = *title
 	}
 	if content != nil {
 		if strings.TrimSpace(*content) == "" {
-			return nil, ErrInvalidInput
+			return nil, apperr.ErrInvalidInput
 		}
 		fields["content"] = *content
 	}
@@ -52,18 +50,18 @@ func (s *Service) Update(ctx context.Context, id int64, title, content *string) 
 
 func (s *Service) Get(ctx context.Context, id int64) (*Post, error) {
 	if id <= 0 {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	return s.repo.Get(ctx, id)
 }
 
 func (s *Service) Delete(ctx context.Context, ids []int64) error {
 	if len(ids) == 0 {
-		return ErrInvalidInput
+		return apperr.ErrInvalidInput
 	}
 	for _, id := range ids {
 		if id <= 0 {
-			return ErrInvalidInput
+			return apperr.ErrInvalidInput
 		}
 	}
 	return s.repo.Delete(ctx, ids)

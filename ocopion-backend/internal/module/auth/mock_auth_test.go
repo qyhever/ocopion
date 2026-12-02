@@ -89,7 +89,7 @@ func TestMockAuthentication(t *testing.T) {
 		`{"email":"mock@example.com","password":" "}`,
 		`{"email":"mock@example.com","password":"` + strings.Repeat("a", 73) + `"}`,
 	} {
-		if got := call("POST", "/api/auth/login", body, "", 200, -1); got.Message != ErrInvalidInput.Error() {
+		if got := call("POST", "/api/auth/login", body, "", 200, -1); got.Message != "参数不合法" {
 			t.Fatal(got)
 		}
 	}

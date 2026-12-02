@@ -7,10 +7,10 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"ocopion/internal/pkg/apperr"
 	"ocopion/internal/pkg/pagination"
 )
 
-var ErrInvalidInput = errors.New("参数不合法")
 var ErrNameExists = errors.New("项目名称已存在")
 
 type Service struct{ repo Repository }
@@ -42,7 +42,7 @@ func (s *Service) Create(ctx context.Context, input CreateRequest, userID int64)
 	if userID <= 0 || !validName(name) || !validType(input.Type) ||
 		!validDescription(input.Description) || !validEnabled(input.IsEnabled) ||
 		!validPeriod(input.EffectiveTimeStart, input.EffectiveTimeEnd) {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	enabled := int8(1)
 	if input.IsEnabled != nil {
@@ -61,19 +61,19 @@ func (s *Service) Create(ctx context.Context, input CreateRequest, userID int64)
 
 func (s *Service) Update(ctx context.Context, input UpdateRequest, userID int64) (*Project, error) {
 	if input.ID <= 0 || userID <= 0 || !validDescription(input.Description) || !validEnabled(input.IsEnabled) {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	fields := make(map[string]any)
 	if input.Name != nil {
 		name := strings.TrimSpace(*input.Name)
 		if !validName(name) {
-			return nil, ErrInvalidInput
+			return nil, apperr.ErrInvalidInput
 		}
 		fields["name"] = name
 	}
 	if input.Type != nil {
 		if !validType(*input.Type) {
-			return nil, ErrInvalidInput
+			return nil, apperr.ErrInvalidInput
 		}
 		fields["type"] = *input.Type
 	}
@@ -90,7 +90,7 @@ func (s *Service) Update(ctx context.Context, input UpdateRequest, userID int64)
 		fields["effectiveTimeEnd"] = *input.EffectiveTimeEnd
 	}
 	if len(fields) == 0 {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	fields["updatedBy"] = userID
 
@@ -103,7 +103,7 @@ func (s *Service) Update(ctx context.Context, input UpdateRequest, userID int64)
 			end = input.EffectiveTimeEnd
 		}
 		if !validPeriod(start, end) {
-			return nil, ErrInvalidInput
+			return nil, apperr.ErrInvalidInput
 		}
 		return fields, nil
 	})
@@ -112,25 +112,25 @@ func (s *Service) Update(ctx context.Context, input UpdateRequest, userID int64)
 func (s *Service) CheckName(ctx context.Context, input CheckNameRequest) (bool, error) {
 	name := strings.TrimSpace(input.Name)
 	if !validName(name) || (input.ID != nil && *input.ID <= 0) {
-		return false, ErrInvalidInput
+		return false, apperr.ErrInvalidInput
 	}
 	return s.repo.NameExists(ctx, name, input.ID)
 }
 
 func (s *Service) Get(ctx context.Context, id int64) (*Project, error) {
 	if id <= 0 {
-		return nil, ErrInvalidInput
+		return nil, apperr.ErrInvalidInput
 	}
 	return s.repo.Get(ctx, id)
 }
 
 func (s *Service) Delete(ctx context.Context, ids []int64) error {
 	if len(ids) == 0 {
-		return ErrInvalidInput
+		return apperr.ErrInvalidInput
 	}
 	for _, id := range ids {
 		if id <= 0 {
-			return ErrInvalidInput
+			return apperr.ErrInvalidInput
 		}
 	}
 	return s.repo.Delete(ctx, ids)
@@ -142,14 +142,14 @@ func (s *Service) List(ctx context.Context, input ListRequest) (ListResult, erro
 		input.SortField = "createTime"
 	case "createTime", "updateTime":
 	default:
-		return ListResult{}, ErrInvalidInput
+		return ListResult{}, apperr.ErrInvalidInput
 	}
 	switch input.SortValue {
 	case "":
 		input.SortValue = "desc"
 	case "asc", "desc":
 	default:
-		return ListResult{}, ErrInvalidInput
+		return ListResult{}, apperr.ErrInvalidInput
 	}
 
 	for _, bounds := range [][2]*time.Time{
@@ -159,7 +159,7 @@ func (s *Service) List(ctx context.Context, input ListRequest) (ListResult, erro
 	} {
 		start, end := bounds[0], bounds[1]
 		if start != nil && end != nil && start.After(*end) {
-			return ListResult{}, ErrInvalidInput
+			return ListResult{}, apperr.ErrInvalidInput
 		}
 	}
 	page := pagination.Normalize(input.PageNum, input.PageSize)
