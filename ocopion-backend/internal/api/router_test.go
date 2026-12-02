@@ -19,6 +19,7 @@ import (
 	"ocopion/internal/module/cloudflare"
 	"ocopion/internal/module/mail"
 	"ocopion/internal/module/post"
+	"ocopion/internal/module/project"
 	"ocopion/internal/module/telegram"
 	"ocopion/internal/module/txtvideo"
 	"ocopion/internal/module/user"
@@ -43,6 +44,7 @@ func newTestRouter(t *testing.T, postController *post.Controller, userController
 		attach.NewController(attach.NewService(attach.NewFileRepository(), cfg)),
 		cloudflare.NewController(cloudflare.NewService(cloudflare.NewRepository(config.GetConfig()))),
 		txtvideo.NewController(txtvideo.NewService(txtvideo.NewFileRepository(cfg))),
+		project.NewController(project.NewService(project.NewGormRepository(nil))),
 	)
 }
 

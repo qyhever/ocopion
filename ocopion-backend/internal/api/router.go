@@ -13,6 +13,7 @@ import (
 	"ocopion/internal/module/cloudflare"
 	"ocopion/internal/module/mail"
 	"ocopion/internal/module/post"
+	"ocopion/internal/module/project"
 	"ocopion/internal/module/speedtest"
 	"ocopion/internal/module/telegram"
 	"ocopion/internal/module/txtvideo"
@@ -31,6 +32,7 @@ func SetupRouter() (*gin.Engine, error) {
 	// 	return nil, err
 	// }
 	postController := post.NewController(post.NewService(post.NewGormRepository(gormDB)))
+	projectController := project.NewController(project.NewService(project.NewGormRepository(gormDB)))
 	appController := app.NewController()
 	videoController := video.NewVideoController(video.NewVideoService(video.NewVideoRepository(), config.GetConfig()))
 	userRepo := user.NewGormRepository(gormDB)
@@ -54,6 +56,7 @@ func SetupRouter() (*gin.Engine, error) {
 		attachController,
 		cfController,
 		txtVideoController,
+		projectController,
 	), nil
 }
 
@@ -68,6 +71,7 @@ func newRouter(
 	attachController *attach.Controller,
 	cfController *cloudflare.Controller,
 	txtVideoController *txtvideo.Controller,
+	projectController *project.Controller,
 ) *gin.Engine {
 	if config.IsProduction() {
 		gin.SetMode(gin.ReleaseMode)
@@ -97,6 +101,12 @@ func newRouter(
 	authenticate := middleware.JWTAuthMiddleware()
 	api.POST("/mail", authenticate, mailController.Send)
 	api.POST("/telegram", authenticate, telegramController.Send)
+	api.GET("/project", authenticate, projectController.List)
+	api.POST("/project", authenticate, projectController.Create)
+	api.PUT("/project/:id", authenticate, projectController.Update)
+	api.GET("/project/check-name", authenticate, projectController.CheckName)
+	api.GET("/project/:id", authenticate, projectController.Get)
+	api.POST("/project/delete", authenticate, projectController.Delete)
 
 	postGroup := api.Group("/post")
 	postGroup.Use(authenticate)
