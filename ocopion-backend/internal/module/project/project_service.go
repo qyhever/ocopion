@@ -17,8 +17,14 @@ type Service struct{ repo Repository }
 
 func NewService(repo Repository) *Service { return &Service{repo: repo} }
 
-func validName(name string) bool {
-	return name != "" && utf8.RuneCountInString(name) <= 100
+func validateName(name string) error {
+	if name == "" {
+		return &apperr.FieldError{Field: "name", Reason: "不能为空"}
+	}
+	if utf8.RuneCountInString(name) > 100 {
+		return &apperr.FieldError{Field: "name", Reason: "长度不能超过 100 个字符"}
+	}
+	return nil
 }
 
 func validType(projectType string) bool {
@@ -39,10 +45,14 @@ func validPeriod(start, end *time.Time) bool {
 
 func (s *Service) Create(ctx context.Context, input CreateRequest, userID int64) (*Project, error) {
 	name := strings.TrimSpace(input.Name)
-	if userID <= 0 || !validName(name) || !validType(input.Type) ||
-		!validDescription(input.Description) || !validEnabled(input.IsEnabled) ||
-		!validPeriod(input.EffectiveTimeStart, input.EffectiveTimeEnd) {
+	if err := validateName(name); err != nil {
+		return nil, err
+	}
+	if userID <= 0 || !validType(input.Type) || !validDescription(input.Description) || !validEnabled(input.IsEnabled) {
 		return nil, apperr.ErrInvalidInput
+	}
+	if !validPeriod(input.EffectiveTimeStart, input.EffectiveTimeEnd) {
+		return nil, &apperr.FieldError{Field: "effectiveTimeStart", Reason: "不能晚于 effectiveTimeEnd"}
 	}
 	enabled := int8(1)
 	if input.IsEnabled != nil {
@@ -66,8 +76,8 @@ func (s *Service) Update(ctx context.Context, input UpdateRequest, userID int64)
 	fields := make(map[string]any)
 	if input.Name != nil {
 		name := strings.TrimSpace(*input.Name)
-		if !validName(name) {
-			return nil, apperr.ErrInvalidInput
+		if err := validateName(name); err != nil {
+			return nil, err
 		}
 		fields["name"] = name
 	}
@@ -90,7 +100,7 @@ func (s *Service) Update(ctx context.Context, input UpdateRequest, userID int64)
 		fields["effectiveTimeEnd"] = *input.EffectiveTimeEnd
 	}
 	if len(fields) == 0 {
-		return nil, apperr.ErrInvalidInput
+		return nil, &apperr.FieldError{Field: "请求体", Reason: "至少提供一个可更新字段"}
 	}
 	fields["updatedBy"] = userID
 
@@ -103,7 +113,10 @@ func (s *Service) Update(ctx context.Context, input UpdateRequest, userID int64)
 			end = input.EffectiveTimeEnd
 		}
 		if !validPeriod(start, end) {
-			return nil, apperr.ErrInvalidInput
+			if input.EffectiveTimeStart == nil && input.EffectiveTimeEnd != nil {
+				return nil, &apperr.FieldError{Field: "effectiveTimeEnd", Reason: "不能早于 effectiveTimeStart"}
+			}
+			return nil, &apperr.FieldError{Field: "effectiveTimeStart", Reason: "不能晚于 effectiveTimeEnd"}
 		}
 		return fields, nil
 	})
@@ -111,7 +124,10 @@ func (s *Service) Update(ctx context.Context, input UpdateRequest, userID int64)
 
 func (s *Service) CheckName(ctx context.Context, input CheckNameRequest) (bool, error) {
 	name := strings.TrimSpace(input.Name)
-	if !validName(name) || (input.ID != nil && *input.ID <= 0) {
+	if err := validateName(name); err != nil {
+		return false, err
+	}
+	if input.ID != nil && *input.ID <= 0 {
 		return false, apperr.ErrInvalidInput
 	}
 	return s.repo.NameExists(ctx, name, input.ID)
@@ -152,14 +168,16 @@ func (s *Service) List(ctx context.Context, input ListRequest) (ListResult, erro
 		return ListResult{}, apperr.ErrInvalidInput
 	}
 
-	for _, bounds := range [][2]*time.Time{
-		{input.CreateTimeStart, input.CreateTimeEnd},
-		{input.UpdateTimeStart, input.UpdateTimeEnd},
-		{input.EffectiveTimeStart, input.EffectiveTimeEnd},
+	for _, bounds := range []struct {
+		field      string
+		start, end *time.Time
+	}{
+		{"createTime", input.CreateTimeStart, input.CreateTimeEnd},
+		{"updateTime", input.UpdateTimeStart, input.UpdateTimeEnd},
+		{"effectiveTime", input.EffectiveTimeStart, input.EffectiveTimeEnd},
 	} {
-		start, end := bounds[0], bounds[1]
-		if start != nil && end != nil && start.After(*end) {
-			return ListResult{}, apperr.ErrInvalidInput
+		if !validPeriod(bounds.start, bounds.end) {
+			return ListResult{}, &apperr.FieldError{Field: bounds.field + "Start", Reason: "不能晚于 " + bounds.field + "End"}
 		}
 	}
 	page := pagination.Normalize(input.PageNum, input.PageSize)

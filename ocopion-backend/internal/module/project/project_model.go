@@ -26,31 +26,31 @@ type Project struct {
 func (Project) TableName() string { return "projects" }
 
 type CreateRequest struct {
-	Name               string     `json:"name"`
-	Description        *string    `json:"description"`
-	Type               string     `json:"type"`
-	IsEnabled          *int8      `json:"isEnabled"`
+	Name               string     `json:"name" binding:"required"`
+	Description        *string    `json:"description" binding:"omitempty,max=500"`
+	Type               string     `json:"type" binding:"required,oneof=1 2"`
+	IsEnabled          *int8      `json:"isEnabled" binding:"omitempty,oneof=0 1"`
 	EffectiveTimeStart *time.Time `json:"effectiveTimeStart"`
 	EffectiveTimeEnd   *time.Time `json:"effectiveTimeEnd"`
 }
 
 type UpdateRequest struct {
 	ID                 int64      `json:"-"`
-	Name               *string    `json:"name"`
-	Description        *string    `json:"description"`
-	Type               *string    `json:"type"`
-	IsEnabled          *int8      `json:"isEnabled"`
+	Name               *string    `json:"name" binding:"omitempty,required"`
+	Description        *string    `json:"description" binding:"omitempty,max=500"`
+	Type               *string    `json:"type" binding:"omitempty,oneof=1 2"`
+	IsEnabled          *int8      `json:"isEnabled" binding:"omitempty,oneof=0 1"`
 	EffectiveTimeStart *time.Time `json:"effectiveTimeStart"`
 	EffectiveTimeEnd   *time.Time `json:"effectiveTimeEnd"`
 }
 
 type GetRequest struct {
-	ID int64 `json:"-"`
+	ID int64 `json:"-" uri:"id" binding:"gt=0"`
 }
 
 type CheckNameRequest struct {
-	Name string `form:"name"`
-	ID   *int64 `form:"id"`
+	Name string `form:"name" binding:"required"`
+	ID   *int64 `form:"id" binding:"omitempty,gt=0"`
 }
 
 type CheckNameResponse struct {
@@ -58,7 +58,7 @@ type CheckNameResponse struct {
 }
 
 type DeleteRequest struct {
-	IDs []int64 `json:"ids"`
+	IDs []int64 `json:"ids" binding:"min=1,dive,gt=0"`
 }
 
 // DeleteResponse is returned as a nil pointer so the response includes null data.
@@ -67,11 +67,11 @@ type DeleteResponse struct{}
 type ListRequest struct {
 	PageNum            int        `form:"pageNum"`
 	PageSize           int        `form:"pageSize"`
-	SortField          string     `form:"sortField"`
-	SortValue          string     `form:"sortValue"`
-	Type               string     `form:"type"`
-	IsEnabled          *int8      `form:"isEnabled"`
-	IsSystemDefault    *int8      `form:"isSystemDefault"`
+	SortField          string     `form:"sortField" binding:"omitempty,oneof=createTime updateTime"`
+	SortValue          string     `form:"sortValue" binding:"omitempty,oneof=asc desc"`
+	Type               string     `form:"type" binding:"omitempty,oneof=1 2"`
+	IsEnabled          *int8      `form:"isEnabled" binding:"omitempty,oneof=0 1"`
+	IsSystemDefault    *int8      `form:"isSystemDefault" binding:"omitempty,oneof=0 1"`
 	Keyword            string     `form:"keyword"` // Matches a substring of the name or ID.
 	CreateTimeStart    *time.Time `form:"createTimeStart"`
 	CreateTimeEnd      *time.Time `form:"createTimeEnd"`
