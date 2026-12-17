@@ -7,7 +7,7 @@
  * 分页查询通用参数
  */
 interface IPaginationQuery {
-  currentPage: number
+  pageNum: number
   pageSize: number
   sortField?: string
   sortValue?: string

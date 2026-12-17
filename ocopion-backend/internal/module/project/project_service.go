@@ -51,7 +51,13 @@ func (s *Service) Create(ctx context.Context, input CreateRequest, userID int64)
 	if userID <= 0 || !validType(input.Type) || !validDescription(input.Description) || !validEnabled(input.IsEnabled) {
 		return nil, apperr.ErrInvalidInput
 	}
-	if !validPeriod(input.EffectiveTimeStart, input.EffectiveTimeEnd) {
+	if input.EffectiveTimeStart.IsZero() {
+		return nil, &apperr.FieldError{Field: "effectiveTimeStart", Reason: "不能为空"}
+	}
+	if input.EffectiveTimeEnd.IsZero() {
+		return nil, &apperr.FieldError{Field: "effectiveTimeEnd", Reason: "不能为空"}
+	}
+	if input.EffectiveTimeStart.After(input.EffectiveTimeEnd) {
 		return nil, &apperr.FieldError{Field: "effectiveTimeStart", Reason: "不能晚于 effectiveTimeEnd"}
 	}
 	enabled := int8(1)
@@ -60,7 +66,7 @@ func (s *Service) Create(ctx context.Context, input CreateRequest, userID int64)
 	}
 	project := &Project{
 		Name: name, Description: input.Description, Type: input.Type, IsEnabled: &enabled,
-		EffectiveTimeStart: input.EffectiveTimeStart, EffectiveTimeEnd: input.EffectiveTimeEnd,
+		EffectiveTimeStart: &input.EffectiveTimeStart, EffectiveTimeEnd: &input.EffectiveTimeEnd,
 		CreatedBy: &userID, UpdatedBy: &userID,
 	}
 	if err := s.repo.Create(ctx, project); err != nil {

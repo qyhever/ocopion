@@ -154,15 +154,20 @@ func TestProjectRecordRoutes(t *testing.T) {
 		{label: "unauthenticated update", method: http.MethodPut, path: "/api/project/10"},
 		{label: "unauthenticated get", method: http.MethodGet, path: "/api/project/10"},
 		{label: "unauthenticated delete", method: http.MethodPost, path: "/api/project/delete", body: `{"ids":[10]}`},
-		{label: "invalid type", method: http.MethodPost, path: "/api/project", token: creator, body: `{"name":"Project","type":"3"}`, message: "type：只允许 1 或 2"},
-		{label: "multiple invalid fields", method: http.MethodPost, path: "/api/project", token: creator, body: `{"isEnabled":2}`, message: "name：不能为空；type：不能为空；isEnabled：只允许 0 或 1"},
+		{label: "invalid type", method: http.MethodPost, path: "/api/project", token: creator, body: `{"name":"Project","type":"3","effectiveTimeStart":"2026-12-07T00:00:00Z","effectiveTimeEnd":"2026-12-08T00:00:00Z"}`, message: "type：只允许 1 或 2"},
+		{label: "multiple invalid fields", method: http.MethodPost, path: "/api/project", token: creator, body: `{"isEnabled":2}`, message: "name：不能为空；type：不能为空；isEnabled：只允许 0 或 1；effectiveTimeStart：不能为空；effectiveTimeEnd：不能为空"},
 		{label: "wrong JSON field type", method: http.MethodPost, path: "/api/project", token: creator, body: `{"name":"Project","type":1}`, message: "type：必须是字符串"},
 		{label: "invalid JSON timestamp", method: http.MethodPost, path: "/api/project", token: creator, body: `{"name":"Project","type":"1","effectiveTimeEnd":"2026-12-08"}`, message: "effectiveTimeEnd：必须是 RFC3339 时间"},
 		{label: "malformed JSON", method: http.MethodPost, path: "/api/project", token: creator, body: `{"name":}`, message: "请求体：JSON 格式不正确"},
-		{label: "create", method: http.MethodPost, path: "/api/project", token: creator, body: `{"name":"  Project  ","type":"1","description":"detail","effectiveTimeEnd":"2026-12-08T00:00:00Z","createdBy":99,"isSystemDefault":1}`, check: func(t *testing.T, data project.ProjectResponse) {
+		{label: "reversed create period", method: http.MethodPost, path: "/api/project", token: creator, body: `{"name":"Project","type":"1","effectiveTimeStart":"2026-12-09T00:00:00Z","effectiveTimeEnd":"2026-12-08T00:00:00Z"}`, message: "effectiveTimeStart：不能晚于 effectiveTimeEnd"},
+		{label: "create", method: http.MethodPost, path: "/api/project", token: creator, body: `{"name":"  Project  ","type":"1","description":"detail","effectiveTimeStart":"2026-12-07T00:00:00Z","effectiveTimeEnd":"2026-12-08T00:00:00Z","createdBy":99,"isSystemDefault":1}`, check: func(t *testing.T, data project.ProjectResponse) {
+			start := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+			end := time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)
 			if data.ID != 10 || data.Name != "Project" || data.Type != "1" || data.IsSystemDefault != 0 ||
 				data.IsEnabled == nil || *data.IsEnabled != 1 || data.CreatedBy == nil || *data.CreatedBy != 1 ||
-				data.UpdatedBy == nil || *data.UpdatedBy != 1 {
+				data.UpdatedBy == nil || *data.UpdatedBy != 1 ||
+				data.EffectiveTimeStart == nil || !data.EffectiveTimeStart.Equal(start) ||
+				data.EffectiveTimeEnd == nil || !data.EffectiveTimeEnd.Equal(end) {
 				t.Fatalf("unexpected create response: %+v", data)
 			}
 		}},

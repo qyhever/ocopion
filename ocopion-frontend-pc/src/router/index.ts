@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import type { RouteLocationNormalized } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import LoginView from '../views/LoginView.vue'
 import BasicLayout from '../layouts/BasicLayout.vue'
@@ -67,6 +68,36 @@ const basicRoutes = [
     component: () => import('../views/telegram/SendTelegram.vue'),
     meta: {
       title: '发送Telegram消息',
+    },
+  },
+  {
+    path: '/project-manage',
+    name: 'project-manage',
+    component: () => import('../views/project-manage/ProjectManageView.vue'),
+    meta: {
+      title: '项目管理',
+    },
+  },
+  {
+    path: '/project-manage/add',
+    name: 'project-manage-add',
+    component: () => import('../views/project-manage/ProjectAddOrEditView.vue'),
+    props: { isCreate: true },
+    meta: {
+      title: '新增项目',
+    },
+  },
+  {
+    path: '/project-manage/edit',
+    name: 'project-manage-edit',
+    component: () => import('../views/project-manage/ProjectAddOrEditView.vue'),
+    props: (route: RouteLocationNormalized) => {
+      const id = route.query.id
+      const projectId = typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : NaN
+      return { projectId: Number.isSafeInteger(projectId) && projectId > 0 ? projectId : undefined }
+    },
+    meta: {
+      title: '编辑项目',
     },
   },
 ]

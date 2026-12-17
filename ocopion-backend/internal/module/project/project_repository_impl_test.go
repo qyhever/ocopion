@@ -37,9 +37,16 @@ func TestProjectWriteMySQL(t *testing.T) {
 	service := NewService(NewGormRepository(db))
 	ctx := t.Context()
 	const userID = 2147483648
+	create := func(name, projectType string, enabled *int8) (*Project, error) {
+		start := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+		return service.Create(ctx, CreateRequest{
+			Name: name, Type: projectType, IsEnabled: enabled,
+			EffectiveTimeStart: start, EffectiveTimeEnd: start.Add(time.Hour),
+		}, userID)
+	}
 	disabled := int8(0)
 	name := prefix + "A"
-	first, err := service.Create(ctx, CreateRequest{Name: name, Type: "1", IsEnabled: &disabled}, userID)
+	first, err := create(name, "1", &disabled)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,11 +61,11 @@ func TestProjectWriteMySQL(t *testing.T) {
 	if err != nil || isRepeat {
 		t.Fatalf("checking the project's own name: isRepeat=%v, err=%v", isRepeat, err)
 	}
-	_, err = service.Create(ctx, CreateRequest{Name: " " + name + " ", Type: "2"}, userID)
+	_, err = create(" "+name+" ", "2", nil)
 	if !errors.Is(err, ErrNameExists) {
 		t.Fatalf("creating with disabled project's name: %v", err)
 	}
-	second, err := service.Create(ctx, CreateRequest{Name: prefix + "B", Type: "2"}, userID)
+	second, err := create(prefix+"B", "2", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +119,7 @@ func TestProjectWriteMySQL(t *testing.T) {
 	if err := service.Delete(ctx, []int64{first.ID, second.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.Create(ctx, CreateRequest{Name: name, Type: "1"}, userID); err != nil {
+	if _, err := create(name, "1", nil); err != nil {
 		t.Fatalf("creating with name used by two soft-deleted projects: %v", err)
 	}
 
@@ -121,7 +128,7 @@ func TestProjectWriteMySQL(t *testing.T) {
 	for range 2 {
 		go func() {
 			<-start
-			_, err := service.Create(ctx, CreateRequest{Name: prefix + "concurrent", Type: "1"}, userID)
+			_, err := create(prefix+"concurrent", "1", nil)
 			results <- err
 		}()
 	}

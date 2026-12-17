@@ -28,6 +28,8 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.2",
+    "@tanstack/vue-query": "^5.108.7",
+    "@vueuse/core": "^15.1.0",
     "dayjs": "^1.11.21",
     "fake-progress": "^1.0.4",
     "lodash-es": "^4.18.1",

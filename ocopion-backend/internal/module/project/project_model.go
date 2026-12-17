@@ -26,12 +26,12 @@ type Project struct {
 func (Project) TableName() string { return "projects" }
 
 type CreateRequest struct {
-	Name               string     `json:"name" binding:"required"`
-	Description        *string    `json:"description" binding:"omitempty,max=500"`
-	Type               string     `json:"type" binding:"required,oneof=1 2"`
-	IsEnabled          *int8      `json:"isEnabled" binding:"omitempty,oneof=0 1"`
-	EffectiveTimeStart *time.Time `json:"effectiveTimeStart"`
-	EffectiveTimeEnd   *time.Time `json:"effectiveTimeEnd"`
+	Name               string    `json:"name" binding:"required"`
+	Description        *string   `json:"description" binding:"omitempty,max=500"`
+	Type               string    `json:"type" binding:"required,oneof=1 2"`
+	IsEnabled          *int8     `json:"isEnabled" binding:"omitempty,oneof=0 1"`
+	EffectiveTimeStart time.Time `json:"effectiveTimeStart" binding:"required"`
+	EffectiveTimeEnd   time.Time `json:"effectiveTimeEnd" binding:"required"`
 }
 
 type UpdateRequest struct {

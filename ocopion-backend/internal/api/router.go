@@ -101,12 +101,6 @@ func newRouter(
 	authenticate := middleware.JWTAuthMiddleware()
 	api.POST("/mail", authenticate, mailController.Send)
 	api.POST("/telegram", authenticate, telegramController.Send)
-	api.GET("/project", authenticate, projectController.List)
-	api.POST("/project", authenticate, projectController.Create)
-	api.PUT("/project/:id", authenticate, projectController.Update)
-	api.GET("/project/check-name", authenticate, projectController.CheckName)
-	api.GET("/project/:id", authenticate, projectController.Get)
-	api.POST("/project/delete", authenticate, projectController.Delete)
 
 	postGroup := api.Group("/post")
 	postGroup.Use(authenticate)
@@ -136,6 +130,17 @@ func newRouter(
 		attachuserGroup.POST("/verify", attachController.Verify)
 		attachuserGroup.POST("/chunk", attachController.Chunk)
 		attachuserGroup.POST("/merge", attachController.Merge)
+	}
+
+	projectGroup := api.Group("/project")
+	projectGroup.Use(authenticate)
+	{
+		projectGroup.GET("", projectController.List)
+		projectGroup.POST("", projectController.Create)
+		projectGroup.PUT("/:id", projectController.Update)
+		projectGroup.GET("/check-name", projectController.CheckName)
+		projectGroup.GET("/:id", projectController.Get)
+		projectGroup.POST("/delete", projectController.Delete)
 	}
 
 	api.POST("/txt-video/tasks", authenticate, txtVideoController.Create)

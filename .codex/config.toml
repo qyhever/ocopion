@@ -2,3 +2,7 @@
 
 [features]
 sandbox = false  # 完全关闭沙箱，codex 和本机权限一致
+
+[mcp_servers.chrome-devtools]
+command = "npx"
+args = ["-y", "chrome-devtools-mcp@latest", "--browser-url=http://127.0.0.1:9223", "--no-usage-statistics"]
