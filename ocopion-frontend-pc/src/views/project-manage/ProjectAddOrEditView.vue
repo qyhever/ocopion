@@ -60,6 +60,7 @@ import { skipToken, useQuery, useMutation, useQueryClient } from '@tanstack/vue-
 import type { CreateProjectRequest, UpdateProjectRequest, SaveProjectForm } from './type'
 import { createProject, updateProject, getProjectDetail } from './service'
 import { enumProjectType, enumEnabled } from '@/utils/enum'
+import { useAppStore } from '@/stores/app'
 
 defineOptions({
   name: 'ProjectAddOrEditView',
@@ -88,6 +89,7 @@ const { mutateAsync: runUpdateProject, isPending: updating } = useMutation({
   onError: () => {},
 })
 
+const appStore = useAppStore()
 const router = useRouter()
 const queryClient = useQueryClient()
 const formModel = ref(cloneDeep(defaultFormModel))
@@ -180,7 +182,8 @@ const onSubmit: FormProps['onSubmit'] = async ({ validateResult, firstError }) =
     await queryClient.invalidateQueries(projectListQuery)
     MessagePlugin.closeAll()
     MessagePlugin.success(isCreate ? '新增成功' : '编辑成功')
-    router.back()
+    appStore.deleteTabNav(projectId ? router.currentRoute.value.path + '__' + projectId : router.currentRoute.value.path)
+    router.replace({ path: '/project-manage' })
   } catch (error) {
     console.log('error: ', error)
   }

@@ -45,8 +45,8 @@ export const useAppStore = defineStore('app', {
         this.tabNavList.push(cloneDeep(row))
       }
     },
-    deleteTabNav(row: ITabNavItem) {
-      this.tabNavList = this.tabNavList.filter((item) => item._id !== row._id)
+    deleteTabNav(_id: string | number) {
+      this.tabNavList = this.tabNavList.filter((item) => item._id !== _id)
     },
     setTabNavList(list: ITabNavItem[]) {
       this.tabNavList = list
