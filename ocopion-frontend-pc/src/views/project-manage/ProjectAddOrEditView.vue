@@ -56,7 +56,7 @@ import { cloneDeep } from 'lodash-es'
 import type { FormProps, FormInstanceFunctions } from 'tdesign-vue-next'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { ChevronLeft } from 'lucide-vue-next'
-import { skipToken, useQuery, useMutation } from '@tanstack/vue-query'
+import { skipToken, useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import type { CreateProjectRequest, UpdateProjectRequest, SaveProjectForm } from './type'
 import { createProject, updateProject, getProjectDetail } from './service'
 import { enumProjectType, enumEnabled } from '@/utils/enum'
@@ -89,6 +89,7 @@ const { mutateAsync: runUpdateProject, isPending: updating } = useMutation({
 })
 
 const router = useRouter()
+const queryClient = useQueryClient()
 const formModel = ref(cloneDeep(defaultFormModel))
 const rules = ref({
   name: [{ required: true, message: '请输入项目名称' }],
@@ -174,6 +175,9 @@ const onSubmit: FormProps['onSubmit'] = async ({ validateResult, firstError }) =
       }
       await runUpdateProject(params)
     }
+    const projectListQuery = { queryKey: ['projects'] }
+    await queryClient.cancelQueries(projectListQuery)
+    await queryClient.invalidateQueries(projectListQuery)
     MessagePlugin.closeAll()
     MessagePlugin.success(isCreate ? '新增成功' : '编辑成功')
     router.back()
