@@ -190,7 +190,7 @@ const onNavItemClick = (row: ITabNavItem) => {
 }
 
 const onDelete = (row: ITabNavItem) => {
-  appStore.deleteTabNav(row)
+  appStore.deleteTabNav(row._id!)
 }
 
 type OnVisibleChangeWithId = (
