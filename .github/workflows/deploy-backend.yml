@@ -39,7 +39,7 @@ jobs:
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
-          SERVER_SSH_RSA: ${{ secrets.SERVER_SSH_RSA }}
+          SERVER_SSH_RSA: ${{ secrets.BACKEND_SERVER_SSH_RSA }}
         run: |
           : "${SERVER_HOST:?SERVER_HOST secret is required}"
           : "${SERVER_PORT:?SERVER_PORT secret is required}"
@@ -55,5 +55,5 @@ jobs:
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
-          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_USER: ${{ secrets.BACKEND_SERVER_USER }}
         run: bash ocopion-backend/scripts/deploy.sh

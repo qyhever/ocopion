@@ -7,7 +7,7 @@ set -euo pipefail
 if [ -n "${SERVER_HOST:-}" ] && [ -n "${SERVER_USER:-}" ]; then
     DEPLOY_TARGET="${SERVER_USER}@${SERVER_HOST}"
 elif [ -z "${SERVER_HOST:-}" ] && [ -z "${SERVER_USER:-}" ]; then
-    DEPLOY_TARGET="${DEPLOY_TARGET:-qyhever}" # 默认值
+    DEPLOY_TARGET="${DEPLOY_TARGET:-ocopion-deploy@qyhever}" # 默认值
 else
     echo "❌ SERVER_HOST 和 SERVER_USER 必须同时设置"
     exit 1
@@ -34,6 +34,18 @@ export TZ="Asia/Shanghai"
 echo "🚀 开始构建项目..."
 echo "🎯 部署目标: $DEPLOY_TARGET"
 echo "🕒 构建时区: $TZ"
+
+# 先检查实际 SSH 用户和已加载的 unit，避免把新程序交给旧的 root 服务执行。
+# 变量由远端 shell 展开。
+# shellcheck disable=SC2016
+"${SSH_CMD[@]}" "$DEPLOY_TARGET" 'set -eu
+    test "$(id -un)" = ocopion-deploy || { echo "请使用 ocopion-deploy 登录"; exit 1; }
+    test "$(systemctl show -p User --value ocopion.service)" = ocopion &&
+    test "$(systemctl show -p Group --value ocopion.service)" = ocopion ||
+        { echo "请先按 scripts/dep.md 安装并加载新 unit"; exit 1; }
+    cd /opt/apps/ocopion-backend
+    test -w . && test "$(id -gn)" = ocopion
+'
 
 # 1. 检查并创建 public 目录
 if [ ! -d "public" ]; then
@@ -64,20 +76,33 @@ echo "📍 输出文件: $PROJECT_ROOT/ocopion"
 echo "📅 部署时间: $CURRENT_TIME"
 
 echo "📤 开始上传文件到服务器..."
-"${RSYNC_CMD[@]}" -avz --progress --partial ./ocopion "${DEPLOY_TARGET}:/opt/apps/ocopion-backend"
-"${RSYNC_CMD[@]}" -avz --progress --partial --exclude='uploads' --exclude='txt-videos' ./public "${DEPLOY_TARGET}:/opt/apps/ocopion-backend"
-"${RSYNC_CMD[@]}" -avz --delete --progress --partial ./docs "${DEPLOY_TARGET}:/opt/apps/ocopion-backend"
-"${RSYNC_CMD[@]}" -avz --progress --partial ./internal/config/app.yml "${DEPLOY_TARGET}:/opt/apps/ocopion-backend"
-# 本地部署时才上传 prod.yml，因为远程仓库没有 prod.yml
-if [ -z "${SERVER_HOST:-}" ] && [ -z "${SERVER_USER:-}" ]; then
-    "${RSYNC_CMD[@]}" -avz --progress --partial ./internal/config/prod.yml "${DEPLOY_TARGET}:/opt/apps/ocopion-backend"
+remote="$DEPLOY_TARGET:/opt/apps/ocopion-backend/"
+# 仅同步文件权限，不继承构建机的用户和组。临时副本避免修改本地配置权限。
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+install -m 0750 ./ocopion "$stage/ocopion"
+install -m 0640 ./internal/config/app.yml "$stage/app.yml"
+if [ -z "${SERVER_HOST:-}" ]; then
+    install -m 0640 ./internal/config/prod.yml "$stage/prod.yml"
+else
+    "${SSH_CMD[@]}" "$DEPLOY_TARGET" 'test -r /opt/apps/ocopion-backend/prod.yml'
 fi
-# ssh "$DEPLOY_TARGET" 'mkdir -p /opt/apps/ocopion-backend/data'
-# rsync -avz --progress --partial ./tmp/clash-template.yaml "$DEPLOY_TARGET":/opt/apps/ocopion-backend/data/
-echo "✅ 上传完成！"
 
-echo "🔄 重启远程 ocopion 服务..."
-"${SSH_CMD[@]}" "$DEPLOY_TARGET" 'systemctl restart ocopion'
+# 避免将本地目录的组写权限同步到服务器。
+"${RSYNC_CMD[@]}" -rt --exclude=uploads --exclude=txt-videos --exclude=larges --exclude=chunks ./public "$remote"
+"${RSYNC_CMD[@]}" -rt --delete ./docs "$remote"
+"${RSYNC_CMD[@]}" -rtpz "$stage/ocopion" "$stage/"*.yml "$remote"
 
-echo "📋 查看远程 ocopion 服务状态..."
-"${SSH_CMD[@]}" "$DEPLOY_TARGET" 'systemctl status ocopion'
+echo "🔄 重启并检查远程服务..."
+# 变量由远端 shell 展开。
+# shellcheck disable=SC2016
+"${SSH_CMD[@]}" "$DEPLOY_TARGET" 'set -eu
+    cd /opt/apps/ocopion-backend
+    chmod -R u+rwX,g+rX,go-w public docs
+    sudo -n /usr/bin/systemctl restart ocopion.service
+    sleep 3
+    systemctl is-active --quiet ocopion.service
+    pid=$(systemctl show -p MainPID --value ocopion.service)
+    test "$(stat -c %u "/proc/$pid")" = "$(id -u ocopion)"
+    systemctl --no-pager status ocopion.service
+'

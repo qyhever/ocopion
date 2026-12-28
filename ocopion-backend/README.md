@@ -1,6 +1,6 @@
 # ocopion
 
-Go + Gin 后端服务。
+Go + Gin 后端服务。生产环境迁移和发布见 [Linux 专用账号部署](scripts/dep.md)。
 
 ## Cloudflare IP 最低延迟优选
 
@@ -86,7 +86,7 @@ export OCOPION_UPLOAD_CONFIG_FILE_URL="https://bluespot.6688988.xyz/bluespot/api
 export OCOPION_UPLOAD_CONFIG_FILE_SECRET="<实际密钥>"
 ```
 
-默认配置可通过 `/public/clash-kdd.yaml` 下载。修改输出位置后，只有位于现有静态目录内的文件可通过 `/public` 下载。部署脚本会把模板上传至 `internal/data/`，部署后须确保服务工作目录对应后端目录。
+默认配置可通过 `/public/clash-kdd.yaml` 下载。修改输出位置后，只有位于现有静态目录内的文件可通过 `/public` 下载。生产 unit 将输出放在 `runtime/`，不会公开该文件。模板由管理员在服务器上维护。
 
 默认单实例部署，任务状态保存在内存，重启恢复 `idle`，结果文件保留。结果代表 cfst 本次 IPv4 抽样中延迟最低的 16 个地址，不穷举全部 Cloudflare IP。本功能不自动下载 cfst，不添加定时任务或鉴权体系。
 
