@@ -60,7 +60,9 @@ echo "{\"deployTime\": \"$CURRENT_TIME\"}" > public/meta.json
 
 # 3. 生成 Swagger 文档
 echo "📚 生成 Swagger 文档..."
-go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g ./cmd/main.go -o ./docs
+# swag 会在每个扫描目录运行 go list，入口文件相对于首个目录解析。
+swagger_dirs=$(go list -f '{{.Dir}}' ./internal/... | paste -sd, -)
+go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -d "./cmd,$swagger_dirs" -g main.go -o ./docs
 
 # 4. 编译项目
 echo "🔨 正在编译..."
